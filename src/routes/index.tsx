@@ -258,6 +258,9 @@ function HomePage() {
         </Reveal>
       </section>
 
+      {/* ── Scroll spacer for animation ── */}
+      <div className="h-[1200vh]" />
+
       {/* ── Skills Strip ── */}
       <section className="py-16 px-6 md:px-12 bg-foreground/[0.02] border-y border-foreground/10">
         <div className="max-w-6xl mx-auto">

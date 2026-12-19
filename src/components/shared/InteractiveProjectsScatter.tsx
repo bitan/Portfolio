@@ -81,23 +81,17 @@ export function InteractiveProjectsScatter({
     const targetRef = { target: 0 };
 
     const handleScroll = () => {
-      if (!containerRef.current) return;
+      // Get total scrollable height (document height - viewport height)
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
 
-      const rect = containerRef.current.getBoundingClientRect();
-      const viewportHeight = window.innerHeight;
-      const totalScrollHeight = 700; // viewport heights to fully animate
+      // Get current scroll position
+      const currentScroll = window.scrollY;
 
-      // Calculate scroll progress for this element
-      const topOffset = rect.top;
-      const elementHeight = rect.height;
+      // Calculate progress: 0 at top, 1 at bottom
+      const progress = maxScroll > 0 ? currentScroll / maxScroll : 0;
 
-      // Scroll progress: 0 when element is at bottom, 1 when it's at top
-      const progress = Math.min(
-        1,
-        Math.max(0, 1 - (topOffset + elementHeight / 2) / (viewportHeight / 2))
-      );
-
-      targetRef.target = progress;
+      targetRef.target = Math.min(1, Math.max(0, progress));
     };
 
     const draw = () => {
