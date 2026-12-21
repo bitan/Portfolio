@@ -7,9 +7,9 @@ import { Nav } from "@/components/layout/Nav";
 import { Footer } from "@/components/layout/Footer";
 import { Reveal } from "@/components/shared/Reveal";
 import { TestimonialsSection } from "@/components/shared/Testimonials";
-import { InteractiveProjectsScatter } from "@/components/shared/InteractiveProjectsScatter";
 import { useResumeUrl } from "@/hooks/use-resume";
 import type { Project } from "@/data/projects";
+import { ScatterDialProjects } from "@/components/ScatterDialProjects";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -238,28 +238,29 @@ function HomePage() {
         </div>
       </section>
 
-      {/* ── Featured Projects Teaser ── */}
-      <section className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto">
-        <Reveal>
-          <div className="flex items-end justify-between border-b border-foreground/20 pb-4 mb-8 md:mb-12">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">Selected Work</h2>
-            <Link to="/projects" className="text-xs font-mono text-blue-500 hover:underline hidden md:block">All projects →</Link>
+      {/* ── Scatter Dial Projects ── */}
+      <section className="relative">
+        <div className="absolute top-0 left-0 right-0 py-16 sm:py-20 md:py-24 px-4 sm:px-6 md:px-12 z-20">
+          <div className="max-w-6xl mx-auto">
+            <Reveal>
+              <div className="flex items-end justify-between border-b border-foreground/20 pb-4 mb-8 md:mb-12">
+                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">Selected Work</h2>
+                <Link to="/projects" className="text-xs font-mono text-blue-500 hover:underline hidden md:block">All projects →</Link>
+              </div>
+            </Reveal>
           </div>
-        </Reveal>
-        <Reveal delay={100}>
-          <InteractiveProjectsScatter projects={projects} maxProjects={6} />
-        </Reveal>
-        <Reveal delay={200}>
-          <div className="mt-8 text-center">
+        </div>
+        
+        <ScatterDialProjects projects={projects} />
+        
+        <div className="relative z-10 py-16 text-center">
+          <Reveal>
             <Link to="/projects" className="inline-flex items-center gap-2 border border-foreground/20 rounded-full px-5 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm hover:border-blue-500 hover:text-blue-500 transition-all">
               View all projects →
             </Link>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </section>
-
-      {/* ── Scroll spacer for animation ── */}
-      <div className="h-[1200vh]" />
 
       {/* ── Skills Strip ── */}
       <section className="py-16 px-6 md:px-12 bg-foreground/[0.02] border-y border-foreground/10">
