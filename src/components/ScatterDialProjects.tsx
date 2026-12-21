@@ -51,25 +51,25 @@ function AnimatedScatterDial({ projects }: { projects: Project[] }) {
 
     // Scatter positions: [x, y, scale] from screen centre - reduced scale 0.5-1.0
     const scatter: [number, number, number][] = [
-      [innerWidth * -0.165, innerHeight * 0.085, 0.8],
-      [innerWidth * 0.15, innerHeight * 0.3, 0.9],
-      [innerWidth * -0.03, innerHeight * -0.32, 0.75],
-      [innerWidth * 0.16, innerHeight * -0.21, 0.6],
-      [innerWidth * 0.15, innerHeight * -0.007, 0.5],
+      [innerWidth * -0.1, innerHeight * 0.05, 0.5],
+      [innerWidth * 0.09, innerHeight * 0.18, 0.55],
+      [innerWidth * -0.02, innerHeight * -0.2, 0.48],
+      [innerWidth * 0.1, innerHeight * -0.13, 0.4],
+      [innerWidth * 0.09, innerHeight * -0.004, 0.35],
     ];
 
     // Pose functions
     const poses = {
       scatter: (i: number, turn: number, p: number): [number, number, number] => {
         const [x, y, s] = scatter[i];
-        const z = 1 + p * 0.4;
+        const z = 1 + p * 0.3;
         return [x * z, y * z, s * z];
       },
-      stack: (): [number, number, number] => [0, 0, 0.35],
+      stack: (): [number, number, number] => [0, 0, 0.3],
       ring: (i: number, turn: number): [number, number, number] =>
-        dial(i, turn, innerWidth * 0.14, 0, 0.35),
+        dial(i, turn, innerWidth * 0.08, 0, 0.3),
       zoom: (i: number, turn: number): [number, number, number] =>
-        dial(i, turn, 300, innerHeight * 0.25, 0.6),
+        dial(i, turn, 150, innerHeight * 0.15, 0.5),
     };
 
     function dial(

@@ -1,7 +1,7 @@
 /* Scatter Dial Projects - Scoped Animation */
 
 :root {
-  --card-w: clamp(180px, 26vw, 360px);
+  --card-w: clamp(120px, 16vw, 240px);
 }
 
 .scatter-dial-section {
