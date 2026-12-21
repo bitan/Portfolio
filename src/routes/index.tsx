@@ -7,6 +7,7 @@ import { Nav } from "@/components/layout/Nav";
 import { Footer } from "@/components/layout/Footer";
 import { Reveal } from "@/components/shared/Reveal";
 import { TestimonialsSection } from "@/components/shared/Testimonials";
+import { ScatterDialProjects } from "@/components/ScatterDialProjects";
 import { useResumeUrl } from "@/hooks/use-resume";
 import type { Project } from "@/data/projects";
 
@@ -236,6 +237,9 @@ function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* ── Scatter Dial Animation: Projects ── */}
+      <ScatterDialProjects />
 
       {/* ── Featured Projects Teaser ── */}
       <section className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 md:px-12 max-w-6xl mx-auto">
