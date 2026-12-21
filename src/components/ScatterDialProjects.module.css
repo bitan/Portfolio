@@ -32,10 +32,10 @@
 
 .scatter-dial-card {
   position: absolute;
-  left: -160px;
-  top: -90px;
-  width: 320px;
-  height: 180px;
+  left: -80px;
+  top: -45px;
+  width: 160px;
+  height: 90px;
   border-radius: 8px;
   overflow: hidden;
   display: grid;
@@ -144,7 +144,7 @@
 }
 
 /* Responsive adjustments */
-@media (max-width: 768px) {
+@media (min-width: 768px) {
   .scatter-dial-card {
     width: 240px;
     height: 135px;
@@ -153,19 +153,19 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (min-width: 1024px) {
   .scatter-dial-card {
-    width: 160px;
-    height: 90px;
-    left: -80px;
-    top: -45px;
+    width: 320px;
+    height: 180px;
+    left: -160px;
+    top: -90px;
   }
 
   .scatter-dial-tooltip-title {
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .scatter-dial-tooltip-desc {
-    font-size: 10px;
+    font-size: 12px;
   }
 }

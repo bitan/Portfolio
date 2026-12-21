@@ -51,11 +51,11 @@ function AnimatedScatterDial({ projects }: { projects: Project[] }) {
 
     // Scatter positions: [x, y, scale] from screen centre
     const scatter: [number, number, number][] = [
-      [-330, 60, 1.55],
-      [300, 210, 1.7],
-      [-60, -230, 1.45],
-      [320, -150, 0.95],
-      [300, -5, 0.65],
+      [-165, 30, 1.55],
+      [150, 105, 1.7],
+      [-30, -115, 1.45],
+      [160, -75, 0.95],
+      [150, -2.5, 0.65],
     ];
 
     // Pose functions
@@ -67,9 +67,9 @@ function AnimatedScatterDial({ projects }: { projects: Project[] }) {
       },
       stack: (): [number, number, number] => [0, 0, 0.75],
       ring: (i: number, turn: number): [number, number, number] =>
-        dial(i, turn, 190, 0, 0.42),
+        dial(i, turn, 95, 0, 0.42),
       zoom: (i: number, turn: number): [number, number, number] =>
-        dial(i, turn, 370, 330, 0.9),
+        dial(i, turn, 185, 165, 0.9),
     };
 
     function dial(
