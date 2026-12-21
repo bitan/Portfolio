@@ -239,16 +239,20 @@ function HomePage() {
       </section>
 
       {/* ── Selected Work: Scatter Dial Animation ── */}
-      <section className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 md:px-12 max-w-6xl mx-auto">
+      <section className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 md:px-12 max-w-6xl mx-auto relative z-10">
         <Reveal>
           <div className="flex items-end justify-between border-b border-foreground/20 pb-4 mb-8 md:mb-12">
             <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">Selected Work</h2>
             <Link to="/projects" className="text-xs font-mono text-blue-500 hover:underline hidden md:block">All projects →</Link>
           </div>
         </Reveal>
+      </section>
+      <div className="relative">
         <ScatterDialProjects />
+      </div>
+      <section className="py-8 px-4 sm:px-6 md:px-12 max-w-6xl mx-auto relative z-10">
         <Reveal delay={200}>
-          <div className="mt-8 text-center">
+          <div className="text-center">
             <Link to="/projects" className="inline-flex items-center gap-2 border border-foreground/20 rounded-full px-5 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm hover:border-blue-500 hover:text-blue-500 transition-all">
               View all projects →
             </Link>

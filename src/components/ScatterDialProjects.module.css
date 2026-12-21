@@ -4,10 +4,12 @@
   width: 100%;
   background: inherit;
   color: inherit;
+  position: relative;
+  z-index: 1;
 }
 
 .scatter-dial-track {
-  height: 700vh; /* Controls animation speed: more height = slower */
+  height: 1500vh; /* Controls animation speed: more height = slower */
 }
 
 .scatter-dial-view {
@@ -16,6 +18,8 @@
   height: 100vh;
   overflow: hidden;
   background: inherit;
+  width: 100%;
+  z-index: 1;
 }
 
 .scatter-dial-stage {
