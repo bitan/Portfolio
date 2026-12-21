@@ -49,28 +49,27 @@ function AnimatedScatterDial({ projects }: { projects: Project[] }) {
     let current = 0;
     let animationId: number;
 
-    // Scatter positions: [x, y, scale] from screen centre
-    // Using viewport-relative units
+    // Scatter positions: [x, y, scale] from screen centre - reduced scale 0.5-1.0
     const scatter: [number, number, number][] = [
-      [innerWidth * -0.165, innerHeight * 0.085, 1.55],
-      [innerWidth * 0.15, innerHeight * 0.3, 1.7],
-      [innerWidth * -0.03, innerHeight * -0.32, 1.45],
-      [innerWidth * 0.16, innerHeight * -0.21, 0.95],
-      [innerWidth * 0.15, innerHeight * -0.007, 0.65],
+      [innerWidth * -0.165, innerHeight * 0.085, 0.8],
+      [innerWidth * 0.15, innerHeight * 0.3, 0.9],
+      [innerWidth * -0.03, innerHeight * -0.32, 0.75],
+      [innerWidth * 0.16, innerHeight * -0.21, 0.6],
+      [innerWidth * 0.15, innerHeight * -0.007, 0.5],
     ];
 
     // Pose functions
     const poses = {
       scatter: (i: number, turn: number, p: number): [number, number, number] => {
         const [x, y, s] = scatter[i];
-        const z = 1 + p * 0.6;
+        const z = 1 + p * 0.4;
         return [x * z, y * z, s * z];
       },
-      stack: (): [number, number, number] => [0, 0, 0.75],
+      stack: (): [number, number, number] => [0, 0, 0.35],
       ring: (i: number, turn: number): [number, number, number] =>
-        dial(i, turn, innerWidth * 0.095, 0, 0.42),
+        dial(i, turn, innerWidth * 0.14, 0, 0.35),
       zoom: (i: number, turn: number): [number, number, number] =>
-        dial(i, turn, innerWidth * 0.185, innerHeight * 0.23, 0.9),
+        dial(i, turn, 300, innerHeight * 0.25, 0.6),
     };
 
     function dial(
@@ -84,7 +83,7 @@ function AnimatedScatterDial({ projects }: { projects: Project[] }) {
       return [Math.cos(a) * radius * 1.15, cy + Math.sin(a) * radius, scale];
     }
 
-    // Timeline
+    // Timeline - kept as specified
     const keys: [number, keyof typeof poses][] = [
       [0, "scatter"],
       [0.12, "scatter"],
@@ -137,7 +136,8 @@ function AnimatedScatterDial({ projects }: { projects: Project[] }) {
     }
 
     function resize() {
-      const s = Math.min(innerWidth / 1000, innerHeight / 720);
+      // Scale = Math.min(innerWidth / 1400, innerHeight / 800)
+      const s = Math.min(innerWidth / 1400, innerHeight / 800);
       stage.style.transform = `scale(${s})`;
       readScroll();
     }
