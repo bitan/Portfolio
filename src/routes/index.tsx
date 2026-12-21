@@ -9,7 +9,6 @@ import { Reveal } from "@/components/shared/Reveal";
 import { TestimonialsSection } from "@/components/shared/Testimonials";
 import { useResumeUrl } from "@/hooks/use-resume";
 import type { Project } from "@/data/projects";
-import { ScatterDialProjects } from "@/components/ScatterDialProjects";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -238,28 +237,48 @@ function HomePage() {
         </div>
       </section>
 
-      {/* ── Scatter Dial Projects ── */}
-      <section className="relative">
-        <div className="absolute top-0 left-0 right-0 py-16 sm:py-20 md:py-24 px-4 sm:px-6 md:px-12 z-20">
-          <div className="max-w-6xl mx-auto">
-            <Reveal>
-              <div className="flex items-end justify-between border-b border-foreground/20 pb-4 mb-8 md:mb-12">
-                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">Selected Work</h2>
-                <Link to="/projects" className="text-xs font-mono text-blue-500 hover:underline hidden md:block">All projects →</Link>
-              </div>
-            </Reveal>
+      {/* ── Featured Projects Teaser ── */}
+      <section className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 md:px-12 max-w-6xl mx-auto">
+        <Reveal>
+          <div className="flex items-end justify-between border-b border-foreground/20 pb-4 mb-8 md:mb-12">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">Selected Work</h2>
+            <Link to="/projects" className="text-xs font-mono text-blue-500 hover:underline hidden md:block">All projects →</Link>
           </div>
+        </Reveal>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+          {projects.slice(0, 2).map((p, i) => (
+            <Reveal key={p.slug} delay={i * 100}>
+              <Link to="/projects/$slug" params={{ slug: p.slug }} className="group block border border-foreground/10 rounded-2xl overflow-hidden hover:border-blue-500/50 transition-all duration-300 h-full">
+                <div className="relative w-full h-40 sm:h-44 md:h-56 bg-foreground/5 overflow-hidden">
+                  <img src={p.mediaUrl || `https://opengraph.githubassets.com/1/bitan/${p.url.split("/").pop()}`}
+                    alt={p.t} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                  <div className="absolute inset-0 bg-blue-500/0 group-hover:bg-blue-500/10 transition-colors duration-300" />
+                </div>
+                <div className="p-4 sm:p-5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-mono text-xs text-muted-foreground">{p.n}</span>
+                    <span className="font-mono text-xs text-muted-foreground">{p.y}</span>
+                  </div>
+                  <h3 className="font-bold text-sm sm:text-base mb-1 group-hover:text-blue-500 transition-colors leading-snug">{p.t}</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">{p.d}</p>
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {p.tags.slice(0, 3).map((tag) => (
+                      <span key={tag} className="text-[10px] font-mono bg-foreground/5 border border-foreground/10 px-2 py-0.5 rounded-full">{tag}</span>
+                    ))}
+                  </div>
+                </div>
+              </Link>
+            </Reveal>
+          ))}
         </div>
-        
-        <ScatterDialProjects projects={projects} />
-        
-        <div className="relative z-10 py-16 text-center">
-          <Reveal>
+        <Reveal delay={200}>
+          <div className="mt-8 text-center">
             <Link to="/projects" className="inline-flex items-center gap-2 border border-foreground/20 rounded-full px-5 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm hover:border-blue-500 hover:text-blue-500 transition-all">
               View all projects →
             </Link>
-          </Reveal>
-        </div>
+          </div>
+        </Reveal>
       </section>
 
       {/* ── Skills Strip ── */}
