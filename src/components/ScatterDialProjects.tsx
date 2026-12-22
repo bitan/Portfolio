@@ -1,300 +1,248 @@
-import { useEffect, useRef, useState, forwardRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+"use client"; // needed in Next.js; harmless in plain React
+import { useEffect, useRef, useState } from "react";
 import type { Project } from "@/lib/types";
 
-export function ScatterDialProjects() {
-  const { data: allProjects = [] } = useQuery({
-    queryKey: ["projects"],
-    queryFn: async () => {
-      try {
-        const res = await fetch("/api/-projects");
-        if (!res.ok) throw new Error(`API error: ${res.status}`);
-        return res.json();
-      } catch (error) {
-        console.warn("Failed to fetch projects:", error);
-        return [];
-      }
-    },
-  });
+/**
+ * <ScatterDialProjects items={projects} />
+ * Scroll-driven: scatter -> stack -> ring -> large dial -> ring -> stack -> scatter.
+ * Everything is drawn in a 1400x800 design space that is scaled to fit its box,
+ * and the sticky stage clips anything that leaves it.
+ * 
+ * To adjust animation timing, modify the KEYS array.
+ * To adjust animation length (track height), change the trackHeight value in CSS.
+ */
 
-  // Take only first 5 projects
-  const projects = allProjects.slice(0, 5);
+const W = 1400, H = 800;          // design space
+const CARD_W = 300, CARD_H = 188; // card size before pose scale (16:10)
 
-  // Check for reduced motion preference
-  const prefersReducedMotion = typeof window !== "undefined" 
-    ? matchMedia("(prefers-reduced-motion: reduce)").matches 
-    : false;
+// [x, y, scale] from the centre of the stage. Cycled if you have more than 8 items.
+const SCATTER = [
+  [-380,  70, 1.0], [ 360, 190, 1.0], [ -40,-230, .9], [ 400,-150, .65],
+  [ 120,  20, .5],  [-520,-220, .7],  [ 560,  10, .6], [-220, 300, .75],
+];
 
-  if (prefersReducedMotion) {
-    return <ReducedMotionFallback projects={projects} />;
-  }
+const PLACEHOLDERS = ["#6b3fa0","#1b1464","#e8558f","#2b2b2b","#7a1f1f","#2f6fed","#0e8f76","#b8860b"];
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (t: number) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-  return <AnimatedScatterDial projects={projects} />;
+function dial(i: number, n: number, turn: number, radius: number, cy: number, scale: number) {
+  const a = (i / n) * Math.PI * 2 + turn;
+  return [Math.cos(a) * radius * 1.15, cy + Math.sin(a) * radius, scale];
 }
 
-function AnimatedScatterDial({ projects }: { projects: Project[] }) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const viewRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const cardsRef = useRef<HTMLDivElement[]>([]);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const currentRef = useRef(0);
+const POSES = {
+  scatter: (i: number, n: number, turn: number, drift: number) => {
+    const [x, y, s] = SCATTER[i % SCATTER.length];
+    const z = 1 + drift;
+    return [x * z, y * z, s * Math.min(z, 1.15)];
+  },
+  stack: () => [0, 0, .55],
+  ring:  (i: number, n: number, turn: number) => dial(i, n, turn, 150, 0, .35),
+  zoom:  (i: number, n: number, turn: number) => dial(i, n, turn, 300, 260, .6),
+};
+
+// [scroll progress, pose]
+// Adjust these values to change animation timing
+const KEYS = [
+  [0, "scatter"], [.12, "scatter"], [.17, "stack"], [.23, "ring"], [.34, "zoom"],
+  [.66, "zoom"], [.76, "ring"], [.82, "stack"], [.90, "scatter"], [1, "scatter"],
+] as const;
+
+const OPEN_FROM = .34, OPEN_TO = .66; // cards are clickable only in this range
+
+// Scoped CSS with scatter-dial- namespace
+// Adjust trackHeight value (600vh) to control animation duration
+const CSS = `
+.scatter-dial-track{position:relative;height:600vh}
+.scatter-dial-view{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;
+  overflow:clip;isolation:isolate;background:var(--scatter-dial-bg,transparent)}
+.scatter-dial-stage{position:absolute;left:50%;top:50%;width:0;height:0}
+.scatter-dial-card{position:absolute;left:${-CARD_W / 2}px;top:${-CARD_H / 2}px;
+  width:${CARD_W}px;height:${CARD_H}px;border-radius:10px;overflow:hidden;
+  display:block;background:var(--foreground,#222);color:var(--foreground,#fff);text-decoration:none;
+  box-shadow:0 0 0 1px var(--foreground,.5),0 14px 34px #0009;
+  will-change:transform;pointer-events:none;cursor:pointer;
+  transition:box-shadow 0.2s ease-out}
+.scatter-dial-card:focus-visible{outline:2px solid var(--blue-500,#3b82f6);outline-offset:-2px}
+.scatter-dial-view[data-open="true"] .scatter-dial-card{pointer-events:auto}
+.scatter-dial-card img,.scatter-dial-card video{width:100%;height:100%;display:block;
+  object-fit:cover;object-position:top center}
+.scatter-dial-card-label{position:absolute;inset:auto 0 0 0;padding:12px 16px;
+  background:linear-gradient(transparent,rgba(0,0,0,0.8));
+  display:flex;flex-direction:column;justify-content:flex-end}
+.scatter-dial-card-title{font:600 14px system-ui;line-height:1.2;margin:0;
+  color:var(--foreground,#fff)}
+.scatter-dial-card-desc{font:400 12px system-ui;line-height:1.3;margin:4px 0 0 0;
+  color:rgba(255,255,255,0.7);display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.scatter-dial-grid{display:grid;gap:16px;padding:24px;
+  grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.scatter-dial-grid .scatter-dial-card{position:relative;left:0;top:0;width:100%;height:auto;
+  aspect-ratio:16/10;pointer-events:auto;cursor:pointer}
+`;
+
+function Media({ item }: { item: { src?: string; title?: string } }) {
+  if (!item.src) return null;
+  return /\.(mp4|webm)$/i.test(item.src)
+    ? <video src={item.src} muted loop playsInline />
+    : <img src={item.src} alt={item.title || "Project"} loading="lazy" draggable={false} />;
+}
+
+interface ScatterDialItem {
+  src?: string;
+  title?: string;
+  description?: string;
+  href?: string;
+}
+
+export default function ScatterDialProjects({ items = [] }: { items: ScatterDialItem[] }) {
+  const track = useRef<HTMLDivElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    if (!trackRef.current || !viewRef.current || !stageRef.current) return;
+    const mq = matchMedia("(prefers-reduced-motion: reduce)");
+    const on = () => setReduced(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
-    const track = trackRef.current;
-    const stage = stageRef.current;
-    let target = 0;
-    let current = 0;
-    let animationId: number;
+  useEffect(() => {
+    if (reduced || !items.length) return;
+    const n = items.length;
+    let target = 0, current = 0, raf: number, open = false;
 
-    // Scatter positions: [x, y, scale] from screen centre - reduced scale 0.5-1.0
-    const scatter: [number, number, number][] = [
-      [innerWidth * -0.12, innerHeight * 0.06, 0.5],
-      [innerWidth * 0.11, innerHeight * 0.22, 0.55],
-      [innerWidth * -0.025, innerHeight * -0.24, 0.48],
-      [innerWidth * 0.12, innerHeight * -0.16, 0.4],
-      [innerWidth * 0.11, innerHeight * -0.005, 0.35],
-    ];
-
-    // Pose functions
-    const poses = {
-      scatter: (i: number, turn: number, p: number): [number, number, number] => {
-        const [x, y, s] = scatter[i];
-        const z = 1 + p * 0.3;
-        return [x * z, y * z, s * z];
-      },
-      stack: (): [number, number, number] => [0, 0, 0.3],
-      ring: (i: number, turn: number): [number, number, number] =>
-        dial(i, turn, innerWidth * 0.12, 0, 0.3),
-      zoom: (i: number, turn: number): [number, number, number] =>
-        dial(i, turn, 200, innerHeight * 0.18, 0.5),
+    const readScroll = () => {
+      if (!track.current || !view.current) return;
+      const r = track.current.getBoundingClientRect();
+      const max = track.current.offsetHeight - view.current.clientHeight;
+      target = clamp(-r.top / max);
     };
 
-    function dial(
-      i: number,
-      turn: number,
-      radius: number,
-      cy: number,
-      scale: number
-    ): [number, number, number] {
-      const a = (i / projects.length) * Math.PI * 2 + turn;
-      return [Math.cos(a) * radius * 1.15, cy + Math.sin(a) * radius, scale];
-    }
+    const resize = () => {
+      if (!view.current || !stage.current) return;
+      const { clientWidth: w, clientHeight: h } = view.current;
+      // fit the whole design space inside the stage
+      stage.current.style.transform = `scale(${Math.min(w / W, h / H)})`;
+      readScroll();
+    };
 
-    // Timeline - kept as specified
-    const keys: [number, keyof typeof poses][] = [
-      [0, "scatter"],
-      [0.12, "scatter"],
-      [0.17, "stack"],
-      [0.23, "ring"],
-      [0.34, "zoom"],
-      [0.66, "zoom"],
-      [0.76, "ring"],
-      [0.82, "stack"],
-      [0.9, "scatter"],
-      [1, "scatter"],
-    ];
-
-    const ease = (t: number): number =>
-      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    const lerp = (a: number, b: number, t: number): number =>
-      a + (b - a) * t;
-
-    function draw(p: number) {
+    const draw = (p: number) => {
       let k = 0;
-      while (k < keys.length - 2 && p > keys[k + 1][0]) k++;
-      const [p0, from] = keys[k];
-      const [p1, to] = keys[k + 1];
+      while (k < KEYS.length - 2 && p > KEYS[k + 1][0]) k++;
+      const [p0, from] = KEYS[k];
+      const [p1, to] = KEYS[k + 1];
       const local = (p - p0) / (p1 - p0);
       const t = ease(local);
       const turn = p * Math.PI * 4;
+      const driftA = from === "scatter" ? (to === "scatter" ? local * .1 : .1) : 0;
+      const driftB = to === "scatter" ? (from === "scatter" ? local * .1 : 0) : 0;
 
-      cardsRef.current.forEach((el, i) => {
+      cardRefs.current.forEach((el, i) => {
         if (!el) return;
-        const a = poses[from](
-          i,
-          turn,
-          from === to ? local * 0.12 : from === "scatter" ? 0.12 : 0
-        );
-        const b = poses[to](i, turn, from === to ? local * 0.12 : 0);
-        const [x, y, s] = a.map((v, n) => lerp(v, b[n], t));
-        el.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+        const a = (POSES as any)[from](i, n, turn, driftA);
+        const b = (POSES as any)[to](i, n, turn, driftB);
+        const [x, y, s] = a.map((v: number, j: number) => lerp(v, b[j], t));
+        el.style.transform = `translate3d(${x}px,${y}px,0) scale(${s})`;
         el.style.zIndex = String(Math.round(s * 100) + i);
-
-        // Store progress for click detection
-        (el as any).scrollProgress = p;
       });
 
-      setScrollProgress(p);
-    }
+      const isOpen = p > OPEN_FROM && p < OPEN_TO;
+      if (isOpen !== open) {
+        open = isOpen;
+        if (view.current) view.current.dataset.open = String(isOpen);
+      }
+    };
 
-    function readScroll() {
-      const max = track.offsetHeight - innerHeight;
-      target = Math.min(1, Math.max(0, -track.getBoundingClientRect().top / max));
-    }
-
-    function resize() {
-      // Scale = Math.min(innerWidth / 1400, innerHeight / 800)
-      const s = Math.min(innerWidth / 1400, innerHeight / 800);
-      stage.style.transform = `scale(${s})`;
-      readScroll();
-    }
-
-    function loop() {
-      current = lerp(current, target, 0.1);
+    const loop = () => {
+      current = lerp(current, target, .1);
       draw(current);
-      animationId = requestAnimationFrame(loop);
-    }
-
-    window.addEventListener("scroll", readScroll, { passive: true });
-    window.addEventListener("resize", resize);
+      raf = requestAnimationFrame(loop);
+    };
 
     resize();
+    addEventListener("scroll", readScroll, { passive: true });
+    addEventListener("resize", resize);
     loop();
 
     return () => {
-      window.removeEventListener("scroll", readScroll);
-      window.removeEventListener("resize", resize);
-      cancelAnimationFrame(animationId);
+      cancelAnimationFrame(raf);
+      removeEventListener("scroll", readScroll);
+      removeEventListener("resize", resize);
     };
-  }, [projects.length]);
+  }, [items, reduced]);
 
-  const isDialOpen = scrollProgress >= 0.34 && scrollProgress <= 0.66;
+  const Card = ({ item, i, setRef }: { item: ScatterDialItem; i: number; setRef?: (el: HTMLElement | null) => void }) => {
+    const href = item.href || `/projects/${i}`;
+    const Tag = item.href ? "a" : "div";
+    const isClickable = item.href !== undefined;
 
-  return (
-    <section className="scatter-dial-section">
-      <div ref={trackRef} className="scatter-dial-track">
-        <div ref={viewRef} className="scatter-dial-view">
-          <div ref={stageRef} className="scatter-dial-stage">
-            {projects.map((project, i) => (
-              <ScatterCard
-                key={project.slug}
-                project={project}
-                ref={(el) => {
-                  if (el) cardsRef.current[i] = el;
-                }}
-                isClickable={isDialOpen}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const ScatterCard = forwardRef<
-  HTMLDivElement,
-  { project: Project; isClickable: boolean }
->(({ project, isClickable }, ref) => {
-  const [showTooltip, setShowTooltip] = useState(false);
-
-  const handleClick = (e: React.MouseEvent) => {
-    if (!isClickable) return;
-    e.preventDefault();
-    window.location.href = `/projects/${project.slug}`;
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isClickable) return;
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      window.location.href = `/projects/${project.slug}`;
-    }
-  };
-
-  return (
-    <div
-      ref={ref}
-      className="scatter-dial-card"
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      onMouseEnter={() => setShowTooltip(true)}
-      onMouseLeave={() => setShowTooltip(false)}
-      tabIndex={isClickable ? 0 : -1}
-      role="button"
-      aria-label={`${project.t} - ${project.d}`}
-      style={{
-        cursor: isClickable ? "pointer" : "default",
-        opacity: isClickable ? 1 : 0.6,
-      }}
-    >
-      {project.mediaUrl ? (
-        project.mediaType === "video" ? (
-          <video
-            src={project.mediaUrl}
-            muted
-            loop
-            autoPlay
-            playsInline
-            className="scatter-dial-media"
-          />
+    return (
+      <Tag
+        className="scatter-dial-card"
+        href={href}
+        ref={setRef}
+        key={i}
+        aria-label={item.title}
+        tabIndex={isClickable ? 0 : -1}
+        style={item.src ? undefined : {
+          background: PLACEHOLDERS[i % PLACEHOLDERS.length],
+          display: "grid",
+          placeItems: "center",
+          font: "700 28px system-ui",
+        }}
+      >
+        <Media item={item} />
+        {item.src ? (
+          item.title && (
+            <div className="scatter-dial-card-label">
+              <p className="scatter-dial-card-title">{item.title}</p>
+              {item.description && <p className="scatter-dial-card-desc">{item.description}</p>}
+            </div>
+          )
         ) : (
-          <img
-            src={project.mediaUrl}
-            alt={project.t}
-            className="scatter-dial-media"
-            loading="lazy"
-          />
-        )
-      ) : (
-        <div className="scatter-dial-placeholder">{project.n}</div>
-      )}
+          item.title
+        )}
+      </Tag>
+    );
+  };
 
-      {showTooltip && isClickable && (
-        <div className="scatter-dial-tooltip">
-          <h3 className="scatter-dial-tooltip-title">{project.t}</h3>
-          <p className="scatter-dial-tooltip-desc">{project.d}</p>
+  // Reduced motion: simple static grid
+  if (reduced) {
+    return (
+      <section aria-label="Selected work" className="scatter-dial-reduced-motion">
+        <style>{CSS}</style>
+        <div className="scatter-dial-grid">
+          {items.map((it, i) => (
+            <Card key={i} item={it} i={i} />
+          ))}
         </div>
-      )}
-    </div>
-  );
-});
+      </section>
+    );
+  }
 
-ScatterCard.displayName = "ScatterCard";
-
-function ReducedMotionFallback({ projects }: { projects: Project[] }) {
   return (
-    <section className="scatter-dial-fallback-section">
-      <div className="max-w-6xl mx-auto px-6 py-20">
-        <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-12">
-          Selected Work
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {projects.map((project) => (
-            <a
-              key={project.slug}
-              href={`/projects/${project.slug}`}
-              className="scatter-dial-fallback-card group"
-            >
-              {project.mediaUrl ? (
-                project.mediaType === "video" ? (
-                  <video
-                    src={project.mediaUrl}
-                    className="w-full h-48 object-cover rounded-lg"
-                  />
-                ) : (
-                  <img
-                    src={project.mediaUrl}
-                    alt={project.t}
-                    className="w-full h-48 object-cover rounded-lg group-hover:opacity-80 transition-opacity"
-                    loading="lazy"
-                  />
-                )
-              ) : (
-                <div className="w-full h-48 bg-foreground/10 rounded-lg flex items-center justify-center group-hover:bg-foreground/20 transition-colors">
-                  <span className="text-muted-foreground">{project.n}</span>
-                </div>
-              )}
-              <h3 className="mt-3 font-semibold text-lg group-hover:text-blue-500 transition-colors">
-                {project.t}
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
-                {project.d}
-              </p>
-            </a>
+    <section
+      ref={track}
+      className="scatter-dial-track"
+      aria-label="Selected work"
+    >
+      <style>{CSS}</style>
+      <div ref={view} className="scatter-dial-view" data-open="false">
+        <div ref={stage} className="scatter-dial-stage">
+          {items.map((it, i) => (
+            <Card
+              key={i}
+              item={it}
+              i={i}
+              setRef={(el) => {
+                cardRefs.current[i] = el;
+              }}
+            />
           ))}
         </div>
       </div>
