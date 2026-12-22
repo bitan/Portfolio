@@ -140,7 +140,7 @@ export default function ScatterDialProjects({ items = [] }: { items: ScatterDial
       const [p1, to] = KEYS[k + 1];
       const local = (p - p0) / (p1 - p0);
       const t = ease(local);
-      const turn = p * Math.PI * 4;
+      const turn = p * Math.PI * 2;
       const driftA = from === "scatter" ? (to === "scatter" ? local * .1 : .1) : 0;
       const driftB = to === "scatter" ? (from === "scatter" ? local * .1 : 0) : 0;
 
