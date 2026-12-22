@@ -13,7 +13,7 @@ import type { Project } from "@/lib/types";
  */
 
 const W = 1400, H = 800;          // design space
-const CARD_W = 300, CARD_H = 188; // card size before pose scale (16:10)
+const CARD_W = 360, CARD_H = 220; // card size before pose scale (16:10)
 
 // [x, y, scale] from the centre of the stage. Cycled if you have more than 8 items.
 const SCATTER = [
@@ -68,13 +68,15 @@ const CSS = `
 .scatter-dial-view[data-open="true"] .scatter-dial-card{pointer-events:auto}
 .scatter-dial-card img,.scatter-dial-card video{width:100%;height:100%;display:block;
   object-fit:cover;object-position:top center}
-.scatter-dial-card-label{position:absolute;inset:auto 0 0 0;padding:12px 16px;
-  background:linear-gradient(transparent,rgba(0,0,0,0.8));
-  display:flex;flex-direction:column;justify-content:flex-end}
-.scatter-dial-card-title{font:600 14px system-ui;line-height:1.2;margin:0;
+.scatter-dial-card-label{position:absolute;inset:0;padding:16px;
+  background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0.3) 50%,rgba(0,0,0,0.9) 100%);
+  display:flex;flex-direction:column;justify-content:flex-end;
+  opacity:0;transition:opacity 0.3s ease-out}
+.scatter-dial-view[data-open="true"] .scatter-dial-card:hover .scatter-dial-card-label{opacity:1}
+.scatter-dial-card-title{font:700 16px system-ui;line-height:1.2;margin:0;
   color:var(--foreground,#fff)}
-.scatter-dial-card-desc{font:400 12px system-ui;line-height:1.3;margin:4px 0 0 0;
-  color:rgba(255,255,255,0.7);display:-webkit-box;-webkit-line-clamp:2;
+.scatter-dial-card-desc{font:400 13px system-ui;line-height:1.4;margin:6px 0 0 0;
+  color:rgba(255,255,255,0.9);display:-webkit-box;-webkit-line-clamp:3;
   -webkit-box-orient:vertical;overflow:hidden}
 .scatter-dial-grid{display:grid;gap:16px;padding:24px;
   grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
@@ -197,15 +199,11 @@ export default function ScatterDialProjects({ items = [] }: { items: ScatterDial
         }}
       >
         <Media item={item} />
-        {item.src ? (
-          item.title && (
-            <div className="scatter-dial-card-label">
-              <p className="scatter-dial-card-title">{item.title}</p>
-              {item.description && <p className="scatter-dial-card-desc">{item.description}</p>}
-            </div>
-          )
-        ) : (
-          item.title
+        {item.title && (
+          <div className="scatter-dial-card-label">
+            <p className="scatter-dial-card-title">{item.title}</p>
+            {item.description && <p className="scatter-dial-card-desc">{item.description}</p>}
+          </div>
         )}
       </Tag>
     );
