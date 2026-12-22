@@ -13,12 +13,12 @@ import type { Project } from "@/lib/types";
  */
 
 const W = 1400, H = 800;          // design space
-const CARD_W = 360, CARD_H = 220; // card size before pose scale (16:10)
+const CARD_W = 420, CARD_H = 260; // card size before pose scale (16:10)
 
 // [x, y, scale] from the centre of the stage. Cycled if you have more than 8 items.
 const SCATTER = [
-  [-380,  70, 1.0], [ 360, 190, 1.0], [ -40,-230, .9], [ 400,-150, .65],
-  [ 120,  20, .5],  [-520,-220, .7],  [ 560,  10, .6], [-220, 300, .75],
+  [-280,  50, 1.0], [ 270, 140, 1.0], [ -30,-170, .9], [ 300,-110, .65],
+  [ 90,   15, .5],  [-380,-160, .7],  [ 420,   8, .6], [-160, 220, .75],
 ];
 
 const PLACEHOLDERS = ["#6b3fa0","#1b1464","#e8558f","#2b2b2b","#7a1f1f","#2f6fed","#0e8f76","#b8860b"];
@@ -38,8 +38,8 @@ const POSES = {
     return [x * z, y * z, s * Math.min(z, 1.15)];
   },
   stack: () => [0, 0, .55],
-  ring:  (i: number, n: number, turn: number) => dial(i, n, turn, 150, 0, .35),
-  zoom:  (i: number, n: number, turn: number) => dial(i, n, turn, 300, 260, .6),
+  ring:  (i: number, n: number, turn: number) => dial(i, n, turn, 120, 0, .35),
+  zoom:  (i: number, n: number, turn: number) => dial(i, n, turn, 240, 180, .6),
 };
 
 // [scroll progress, pose]
